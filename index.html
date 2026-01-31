@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+<meta charset="UTF-8">
+<title>IPTV Web Simplu</title>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+
+<style>
+body {
+  margin: 0;
+  background: #0f172a;
+  color: white;
+  font-family: Arial, sans-serif;
+}
+h2 { margin: 10px; }
+#lista {
+  height: 300px;
+  overflow-y: auto;
+  background: #020617;
+}
+#lista div {
+  padding: 10px;
+  border-bottom: 1px solid #334155;
+  cursor: pointer;
+}
+#lista div:hover { background: #1e293b; }
+#lista div.active { background: #2563eb; }
+</style>
+</head>
+
+<body>
+
+<h2>IPTV Web – Începător</h2>
+
+<div style="margin:10px;">
+  <input type="file" accept=".m3u,.m3u8" onchange="loadM3U(event)">
+</div>
+
+<div style="margin:10px;">
+  <input type="text" id="urlInput" placeholder="Introdu adresa M3U (http://...)" style="width:70%;">
+  <button onclick="loadFromURL()">Încarcă</button>
+</div>
+
+
+<div id="lista"></div>
+
+<video id="video" controls autoplay style="width:100%; height:360px; background:black;"></video>
+
+<script>
+const video = document.getElementById("video");
+const lista = document.getElementById("lista");
+let toateCanalele = [];
+let hls;
+
+function play(url) {
+  if (hls) hls.destroy();
+  if (Hls.isSupported()) {
+    hls = new Hls();
+    hls.loadSource(url);
+    hls.attachMedia(video);
+  } else {
+    video.src = url;
+  }
+}
+
+function loadM3U(e) {
+  const file = e.target.files[0];
+  const reader = new FileReader();
+function afiseazaLista(listaCanale) {
+  lista.innerHTML = "";
+
+  listaCanale.forEach(c => {
+    const div = document.createElement("div");
+    div.innerText = c.nume;
+
+    div.onclick = () => {
+      document.querySelectorAll("#lista div").forEach(d => d.classList.remove("active"));
+      div.classList.add("active");
+      play(c.url);
+    };
+
+    lista.appendChild(div);
+  });
+}
+
+function cautaCanal() {
+  const text = document.getElementById("search").value.toLowerCase();
+
+  const filtrate = toateCanalele.filter(c =>
+    c.nume.toLowerCase().includes(text)
+  );
+
+  afiseazaLista(filtrate);
+}
+
+  reader.onload = function () {
+    lista.innerHTML = "";
+    const lines = reader.result.split("\n");
+    let name = "";
+
+    lines.forEach(line => {
+      line = line.trim();
+
+      if (line.startsWith("#EXTINF")) {
+        name = line.split(",").pop();
+      }
+      else if (line.startsWith("http")) {
+        const div = document.createElement("div");
+        div.innerText = name;
+        div.onclick = () => {
+          document.querySelectorAll("#lista div").forEach(d => d.classList.remove("active"));
+          div.classList.add("active");
+          play(line);
+        };
+        lista.appendChild(div);
+      }
+    });
+  };
+
+  reader.readAsText(file);
+}
+</script>
+ 
+</body>
+</html>
